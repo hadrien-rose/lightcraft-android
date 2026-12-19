@@ -1,0 +1,29 @@
+# (Hadrien) Chaque lundi : récupère les nouveautés de LightCraft for Android (bearcraft-studios) dans main.
+# Sans conflit : poussé, puis la release « Hadrien » est lancée (l'app se met à jour toute seule).
+# Avec un conflit : rien n'est poussé, le run échoue (GitHub prévient par e-mail) → à régler à la main.
+name: Hadrien sync
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch: {}
+permissions:
+  contents: write
+  actions: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: fusionner l'amont
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          git config user.name "hadrien-sync"; git config user.email "hadrien-sync@users.noreply.github.com"
+          git remote add upstream https://github.com/bearcraft-studios/lightcraft-android.git
+          git fetch -q upstream main
+          if git merge-base --is-ancestor upstream/main HEAD; then echo "déjà à jour"; exit 0; fi
+          git merge --no-edit upstream/main || { git merge --abort; echo "::error::conflit avec l'amont : à fusionner à la main"; exit 1; }
+          git push origin HEAD:main
+          gh workflow run hadrien.yml --ref main

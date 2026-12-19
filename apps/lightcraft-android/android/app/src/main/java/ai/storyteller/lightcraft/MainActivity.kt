@@ -45,6 +45,9 @@ class MainActivity : ComponentActivity() {
         // back from the camera app after the system closed LightCraft meanwhile
         shot = savedInstanceState?.getString(SHOT)?.let(::File)
         if (savedInstanceState == null) importShared(intent)
+        // (Hadrien) ouverte depuis son icône : directement sur la dernière photo prise
+        if (savedInstanceState == null && intent?.action == Intent.ACTION_MAIN) vm.openLatestCameraPhoto()
+        if (savedInstanceState == null) Updater.checkOnLaunch(this)
         setContent {
             LightcraftTheme {
                 LightcraftRoot(

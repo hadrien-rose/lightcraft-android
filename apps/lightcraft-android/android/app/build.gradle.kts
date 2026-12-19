@@ -142,11 +142,13 @@ android {
     ndkVersion = "29.0.14206865"
 
     defaultConfig {
-        applicationId = "io.github.artcraftandroid.lightcraft"
+        // (Hadrien) sa propre app, à côté de l'originale : son paquet, sa clé, ses mises à jour
+        applicationId = "fr.hadrienrose.lightcraft"
         minSdk = minApi
         targetSdk = 36
-        versionCode = appVersionCode
-        versionName = appVersion
+        // (Hadrien) la CI de son dépôt pose 100 + numéro de run et « <version>.h<run> »
+        versionCode = providers.environmentVariable("HR_VERSION_CODE").orNull?.toInt() ?: appVersionCode
+        versionName = providers.environmentVariable("HR_VERSION_NAME").orNull ?: appVersion
         ndk { abiFilters.addAll(rustAbis) }
     }
 

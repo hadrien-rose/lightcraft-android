@@ -1180,6 +1180,21 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /**
+     * (Hadrien) À l'ouverture de l'app depuis son icône : l'éditeur sur la dernière photo prise avec l'appareil photo
+     * (une copie entre dans la bibliothèque ; non retouchée, elle en ressort, comme une photo de la galerie).
+     */
+    fun openLatestCameraPhoto() {
+        if (DeviceMedia.access(getApplication()) != DeviceAccess.FULL) return
+        viewModelScope.launch {
+            lightcraft.engine.await().getOrNull() ?: return@launch
+            repeat(100) { if (engine == null) kotlinx.coroutines.delay(50) }
+            val p = withContext(Dispatchers.IO) { runCatching { DeviceMedia.latestCameraPhoto(getApplication()) }.getOrNull() } ?: return@launch
+            showHomeTab("library")
+            openDevicePhoto(p)
+        }
+    }
+
     /** Leaving [ed]: a gallery photo's copy that this visit added and that wasn't touched goes again. */
     private suspend fun discardUntouched(ed: EditorState) {
         val origin = ed.device ?: return

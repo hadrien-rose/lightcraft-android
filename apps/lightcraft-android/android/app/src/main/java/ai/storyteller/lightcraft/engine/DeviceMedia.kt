@@ -48,7 +48,7 @@ object DeviceMedia {
     }
 
     /** The gallery's photos LightCraft may see, newest first. Blocks: call it off the main thread. */
-    fun load(context: Context): List<DevicePhoto> {
+    fun load(context: Context, selection: String? = null, selectionArgs: Array<String>? = null, limit: Int = Int.MAX_VALUE): List<DevicePhoto> {
         val collection = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
         val columns = arrayOf(
             MediaStore.Images.Media._ID,
@@ -63,7 +63,7 @@ object DeviceMedia {
         )
         val order = "${MediaStore.Images.Media.DATE_TAKEN} DESC, ${MediaStore.Images.Media.DATE_ADDED} DESC"
         val out = mutableListOf<DevicePhoto>()
-        context.contentResolver.query(collection, columns, null, null, order)?.use { c ->
+        context.contentResolver.query(collection, columns, selection, selectionArgs, order)?.use { c ->
             val id = c.getColumnIndexOrThrow(MediaStore.Images.Media._ID)
             val name = c.getColumnIndexOrThrow(MediaStore.Images.Media.DISPLAY_NAME)
             val taken = c.getColumnIndexOrThrow(MediaStore.Images.Media.DATE_TAKEN)
@@ -73,7 +73,7 @@ object DeviceMedia {
             val orientation = c.getColumnIndexOrThrow(MediaStore.Images.Media.ORIENTATION)
             val bucket = c.getColumnIndexOrThrow(MediaStore.Images.Media.BUCKET_DISPLAY_NAME)
             val mime = c.getColumnIndexOrThrow(MediaStore.Images.Media.MIME_TYPE)
-            while (c.moveToNext()) {
+            while (out.size < limit && c.moveToNext()) {
                 val rowId = c.getLong(id)
                 val (w, h) = c.getInt(width) to c.getInt(height)
                 val turned = c.getInt(orientation) % 180 != 0
@@ -91,6 +91,10 @@ object DeviceMedia {
         }
         return out
     }
+
+    /** (Hadrien) La dernière photo de l'appareil photo (DCIM/Camera), ou null. Bloque. */
+    fun latestCameraPhoto(context: Context): DevicePhoto? =
+        load(context, "${MediaStore.Images.Media.RELATIVE_PATH} = ? AND ${MediaStore.Images.Media.MIME_TYPE} = ?", arrayOf("DCIM/Camera/", "image/jpeg"), 1).firstOrNull()
 
     /** A grid thumbnail of [photo], about [edge] px on its long side, or null. Blocks. */
     fun thumbnail(context: Context, photo: DevicePhoto, edge: Int): Bitmap? =
